@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: consuma
+      POSTGRES_USER: consuma
+      POSTGRES_PASSWORD: consuma
+    ports:
+      - "55432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U consuma -d consuma"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+asyncpg://consuma:consuma@postgres:5432/consuma
+      LOG_LEVEL: INFO
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+
+  scheduler:
+    build: .
+    environment:
+      DATABASE_URL: postgresql+asyncpg://consuma:consuma@postgres:5432/consuma
+      LOG_LEVEL: INFO
+      SCHEDULER_POLL_INTERVAL_SECONDS: "1"
+      SCHEDULER_BATCH_SIZE: "50"
+      SCHEDULER_LEASE_SECONDS: "30"
+      SCHEDULER_MAX_CONCURRENCY: "20"
+      SCHEDULER_RESPONSE_JSON_MAX_BYTES: "1000000"
+      SCHEDULER_RESPONSE_TEXT_MAX_BYTES: "20000"
+      HTTP_MAX_KEEPALIVE_CONNECTIONS: "20"
+      HTTP_MAX_CONNECTIONS: "50"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: ["python", "-m", "app.scheduler.worker"]
+
+volumes:
+  pgdata:
