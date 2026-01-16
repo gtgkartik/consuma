@@ -1,6 +1,10 @@
-## Consuma — Local-first API Scheduler (cron-like)
+## API Scheduler
 
-This project runs scheduled HTTP requests to external targets: **“cron for API calls”** with persistence, observability, and correctness.
+This project runs scheduled HTTP requests to external targets: **“cron for API calls”**
+
+### Architecture
+
+![Consuma architecture](architecture.png)
 
 ### Quickstart (local)
 
